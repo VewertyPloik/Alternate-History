@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alternate History Timeline Game 1900–2025</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0b1020;color:#e6f0ff;display:flex;flex-direction:column;align-items:center;}
+.container{max-width:900px;padding:20px;}
+h1,h2{color:#60a5fa;text-align:center;}
+.scenario{margin:20px 0;padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;}
+.choices button{margin:8px;padding:12px 18px;border:none;border-radius:8px;background:#1e293b;color:#e6f0ff;cursor:pointer;transition:0.2s;}
+.choices button:hover{background:#3b82f6;}
+.status{margin-top:12px;padding:12px;background:rgba(255,255,255,0.05);border-radius:12px;display:flex;justify-content:space-around;}
+.feedback{margin-top:12px;padding:12px;background:rgba(96,165,250,0.2);border-radius:12px;}
+.hidden{display:none;}
+#historyLog{margin-top:20px;padding:12px;background:rgba(255,255,255,0.05);border-radius:12px;height:400px;overflow-y:auto;}
+button#viewHistory{margin-top:10px;padding:10px 15px;border:none;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer;transition:0.2s;}
+button#viewHistory:hover{background:#60a5fa;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Alternate History Interactive Timeline (1900–2025)</h1>
+  <div class="status">
+    <p>Population: <span id="population">1000000</span></p>
+    <p>Stability: <span id="stability">70</span>/100</p>
+    <p>Year: <span id="year">1900</span></p>
+  </div>
+
+  <div id="gameArea" class="scenario">
+    <h2 id="scenarioTitle">1900</h2>
+    <p id="scenarioText">A massive factory explosion kills 200 workers in Manchester.</p>
+    <div class="choices" id="choiceButtons">
+      <button onclick="chooseOption(0)">Implement strict factory safety laws immediately</button>
+      <button onclick="chooseOption(1)">Offer small compensation only</button>
+      <button onclick="chooseOption(2)">Blame workers and ignore safety</button>
+    </div>
+    <div id="feedback" class="feedback hidden"></div>
+  </div>
+
+  <button id="viewHistory" onclick="toggleHistory()">View History</button>
+  <div id="historyLog" class="hidden"></div>
+</div>
+
+<script>
+let yearIndex=0;
+let population=1000000;
+let stability=70;
+let history=[];
+
+const timeline=[
+  {year:1900,text:'A massive factory explosion kills 200 workers in Manchester.',choices:[{text:'Implement strict factory safety laws immediately',pop:5,stab:5,feedback:'Thousands of workers are saved in future incidents. Public confidence rises.'},{text:'Offer small compensation only',pop:-2,stab:-1,feedback:'Families are unhappy and unrest grows slightly in industrial areas.'},{text:'Blame workers and ignore safety',pop:-5,stab:-5,feedback:'Riots erupt in Manchester, international media condemns the government.'}]},
+  {year:1905,text:'Revolutionaries assassinate a government minister in St. Petersburg.',choices:[{text:'Launch dialogue with reformists to ease tensions',pop:3,stab:5,feedback:'Violence is reduced, moderate reforms improve stability.'},{text:'Arrest assassins but ignore root causes',pop:-1,stab:-2,feedback:'Protests continue sporadically, some unrest remains.'},{text:'Crack down violently on all activists',pop:-5,stab:-5,feedback:'Mass arrests cause international criticism, instability spikes.'}]},
+  {year:1910,text:'A virulent plague spreads through southern Europe.',choices:[{text:'Launch mass vaccination campaign',pop:5,stab:3,feedback:'Death toll is minimized and public trusts authorities.'},{text:'Quarantine cities partially',pop:-2,stab:-1,feedback:'Some containment is achieved but many still die.'},{text:'Ignore initially',pop:-7,stab:-4,feedback:'Thousands die, population drops sharply and unrest rises.'}]},
+  {year:1915,text:'German zeppelins bomb London for the first time.',choices:[{text:'Strengthen air defenses immediately',pop:3,stab:4,feedback:'Bombings are minimized, civilian confidence rises.'},{text:'Evacuate civilians',pop:0,stab:1,feedback:'Many are saved, but damage continues.'},{text:'Do nothing',pop:-5,stab:-5,feedback:'High casualties and panic across the city.'}]},
+  {year:1920,text:'The Italian Prime Minister is assassinated by anarchists.',choices:[{text:'Enforce stricter security and reform',pop:2,stab:5,feedback:'Public feels safer, riots decrease.'},{text:'Call for calm and investigate',pop:0,stab:2,feedback:'Stability improves slightly, investigations proceed.'},{text:'Purge political opponents indiscriminately',pop:-4,stab:-5,feedback:'Mass fear, unrest grows.'}]},
+  {year:1925,text:'A localized stock crash wipes out thousands of small investors.',choices:[{text:'Provide emergency relief and regulations',pop:2,stab:3,feedback:'Economy slowly stabilizes, public trust rises.'},{text:'Do nothing',pop:-1,stab:-1,feedback:'Panic spreads, some people lose savings.'},{text:'Blame minority groups to distract',pop:-5,stab:-4,feedback:'Civil unrest and protests increase.'}]},
+  {year:1930,text:'Drought devastates Midwestern farms causing food riots.',choices:[{text:'Send food aid and subsidies',pop:3,stab:4,feedback:'Food shortages reduced, protests calm down.'},{text:'Encourage local charity only',pop:0,stab:1,feedback:'Some help is given, but riots persist.'},{text:'Ignore and enforce taxes',pop:-6,stab:-5,feedback:'Many die, riots escalate violently.'}]},
+  {year:1935,text:'Catastrophic fire levels large sections of Tokyo.',choices:[{text:'Mobilize emergency response and rebuild safely',pop:4,stab:3,feedback:'Reconstruction saves lives, trust improves.'},{text:'Provide minimal aid',pop:-2,stab:-2,feedback:'Many left homeless, minor unrest.'},{text:'Blame citizens and punish negligence',pop:-7,stab:-4,feedback:'Public anger rises, instability grows.'}]},
+  {year:1940,text:'An experimental French tank division halts a German advance.',choices:[{text:'Invest in modernized defense forces',pop:3,stab:5,feedback:'Military strength improves, morale rises.'},{text:'Rely on allies only',pop:-1,stab:-2,feedback:'Limited effect, some casualties increase.'},{text:'Demobilize to save funds',pop:-5,stab:-5,feedback:'Frontlines collapse, panic ensues.'}]},
+  {year:1945,text:'Atomic testing mistakes cause local disasters.',choices:[{text:'Improve safety protocols',pop:3,stab:4,feedback:'Future incidents prevented, trust rises.'},{text:'Cover up the incident',pop:-2,stab:-2,feedback:'Public distrust grows as rumors spread.'},{text:'Deny everything and continue tests recklessly',pop:-6,stab:-5,feedback:'High casualties feared, international criticism mounts.'}]},
+  {year:1950,text:'Spain erupts into civil unrest.',choices:[{text:'Mediate peace talks',pop:3,stab:4,feedback:'Violence decreases, moderate stability returns.'},{text:'Stay neutral',pop:-1,stab:-2,feedback:'War continues, casualties mount.'},{text:'Support one side militarily',pop:-5,stab:-5,feedback:'Civilian deaths increase, international tension rises.'}]},
+  {year:1955,text:'Regional influenza outbreak kills thousands.',choices:[{text:'Fund vaccine development and distribution',pop:2,stab:3,feedback:'Death toll minimized, public trusts authorities.'},{text:'Quarantine limited areas',pop:-1,stab:-1,feedback:'Partial success, some still die.'},{text:'Ignore and hope it ends soon',pop:-3,stab:-3,feedback:'Thousands die, panic spreads.'}]},
+  {year:1960,text:'Political assassination shocks Europe.',choices:[{text:'Strengthen diplomacy and security',pop:2,stab:4,feedback:'Stability improves and tensions ease.'},{text:'Suppress information',pop:-1,stab:-2,feedback:'Rumors cause unrest.'},{text:'Blame opposition parties',pop:-3,stab:-4,feedback:'Riots and strikes spread.'}]},
+  {year:1965,text:'Massive flood devastates Southeast Asia.',choices:[{text:'Provide international aid',pop:3,stab:3,feedback:'Lives are saved, trust increases.'},{text:'Do nothing',pop:-2,stab:-2,feedback:'Thousands die, public anger grows.'},{text:'Redirect funds for military',pop:-3,stab:-3,feedback:'Disaster worsens, instability rises.'}]},
+  {year:1970,text:'Oil crisis triggers global panic.',choices:[{text:'Invest in alternative energy',pop:2,stab:3,feedback:'Economy slowly stabilizes, public reassured.'},{text:'Ration fuel',pop:-1,stab:-1,feedback:'Public annoyed, minor unrest.'},{text:'Ignore',pop:-3,stab:-4,feedback:'Inflation spikes, protests emerge.'}]},
+  {year:1975,text:'Major earthquake hits California.',choices:[{text:'Mobilize rescue and rebuild',pop:3,stab:4,feedback:'Lives saved, trust rises.'},{text:'Provide minimal aid',pop:-2,stab:-2,feedback:'Many die, unrest grows.'},{text:'Blame citizens',pop:-3,stab:-3,feedback:'Anger spreads, instability increases.'}]},
+  {year:1980,text:'Mounting Cold War tensions.',choices:[{text:'Increase diplomacy',pop:2,stab:4,feedback:'War is averted, stability improves.'},{text:'Military build-up only',pop:-1,stab:-2,feedback:'Tensions rise slightly.'},{text:'Aggressive posturing',pop:-3,stab:-5,feedback:'Risk of war escalates.'}]},
+  {year:1985,text:'Global famine affects millions.',choices:[{text:'Provide aid and infrastructure',pop:3,stab:3,feedback:'Deaths minimized, trust improves.'},{text:'Partial relief',pop:-1,stab:-1,feedback:'Some still die, unrest minor.'},{text:'Do nothing',pop:-4,stab:-4,feedback:'Famine worsens, riots erupt.'}]},
+  {year:1990,text:'Terrorist attack on major city.',choices:[{text:'Improve security and intelligence',pop:1,stab:3,feedback:'Attacks reduced, confidence rises.'},{text:'Minimal investigation',pop:-1,stab:-2,feedback:'Public fear grows.'},{text:'Blame minority groups',pop:-2,stab:-3,feedback:'Protests and unrest increase.'}]},
+  {year:1995,text:'Economic recession hits multiple countries.',choices:[{text:'Stimulate economy with spending',pop:2,stab:3,feedback:'Recovery is faster, trust rises.'},{text:'Minimal intervention',pop:-1,stab:-1,feedback:'Recovery is slow, minor unrest.'},{text:'Increase taxes',pop:-3,stab:-2,feedback:'Public anger rises, protests spread.'}]},
+  {year:2000,text:'Major tech company collapses, millions lose jobs.',choices:[{text:'Government bailout',pop:2,stab:3,feedback:'Jobs partially saved, stability rises.'},{text:'Do nothing',pop:-3,stab:-4,feedback:'Mass unemployment, unrest increases.'},{text:'Encourage private investment only',pop:1,stab:1,feedback:'Limited help, slow recovery.'}]},
+  {year:2005,text:'Hurricane devastates Caribbean islands.',choices:[{text:'Provide full international aid',pop:3,stab:3,feedback:'Lives saved, trust improves.'},{text:'Minimal aid',pop:-2,stab:-2,feedback:'Thousands suffer, public anger grows.'},{text:'Do nothing',pop:-3,stab:-3,feedback:'Widespread destruction, unrest increases.'}]},
+  {year:2010,text:'Global financial crisis continues from late 2000s.',choices:[{text:'Massive stimulus programs',pop:2,stab:3,feedback:'Economy slowly recovers, public confidence improves.'},{text:'Partial measures',pop:-1,stab:-1,feedback:'Recovery sluggish, minor unrest.'},{text:'Ignore crisis',pop:-4,stab:-3,feedback:'Widespread poverty, stability decreases.'}]},
+  {year:2015,text:'Major international cyber attack disrupts infrastructure.',choices:[{text:'Strengthen cybersecurity',pop:1,stab:3,feedback:'Systems recover, trust rises.'},{text:'Minimal response',pop:-1,stab:-2,feedback:'Minor disruptions continue.'},{text:'Blame other nations publicly',pop:-2,stab:-3,feedback:'Tensions rise, protests spread.'}]},
+  {year:2020,text:'Global pandemic spreads rapidly.',choices:[{text:'Implement coordinated health measures',pop:3,stab:3,feedback:'Deaths minimized, public compliance increases.'},{text:'Partial measures',pop:-1,stab:-1,feedback:'Many fall ill, stability fluctuates.'},{text:'Ignore warning signs',pop:-4,stab:-4,feedback:'Thousands die, panic spreads globally.'}]},
+  {year:2025,text:'Extreme weather events cause mass displacement.',choices:[{text:'Invest in climate resilience',pop:2,stab:3,feedback:'Population adapts, long-term stability improves.'},{text:'Provide temporary shelters only',pop:-1,stab:-1,feedback:'Some displaced survive, tension remains.'},{text:'Neglect problem',pop:-3,stab:-3,feedback:'Chaos grows, international criticism rises.'}]}]
+
+function updateStatus(){
+  document.getElementById('population').innerText=population.toLocaleString();
+  document.getElementById('stability').innerText=stability;
+  document.getElementById('year').innerText=timeline[yearIndex].year;
+  document.querySelectorAll('#choiceButtons button').forEach((b,i)=>b.innerText=timeline[yearIndex].choices[i].text);
+  document.getElementById('feedback').classList.add('hidden');
+}
+
+function chooseOption(opt){
+  const choice=timeline[yearIndex].choices[opt];
+  population+=choice.pop*1000;
+  stability+=choice.stab;
+  if(stability>100)stability=100;
+  if(stability<0)stability=0;
+  const feedbackDiv=document.getElementById('feedback');
+  feedbackDiv.innerText=choice.feedback;
+  feedbackDiv.classList.remove('hidden');
+  history.push({year:timeline[yearIndex].year,event:timeline[yearIndex].text,choice:choice.text,popChange:choice.pop*1000,stabChange:choice.stab,result:choice.feedback});
+  yearIndex++;
+  if(yearIndex>=timeline.length){
+    document.getElementById('gameArea').innerHTML='<h2>End of Timeline</h2><p>Final Population: '+population.toLocaleString()+'</p><p>Final Stability: '+stability+'/100</p>';
+  }else{
+    setTimeout(()=>{document.getElementById('scenarioTitle').innerText=timeline[yearIndex].year;document.getElementById('scenarioText').innerText=timeline[yearIndex].text;updateStatus();},2000);
+  }
+}
+
+function toggleHistory(){
+  const log=document.getElementById('historyLog');
+  if(log.classList.contains('hidden')){
+    log.classList.remove('hidden');
+    log.innerHTML='<h3>History Log</h3>'+history.map(h=>`<p><strong>${h.year}</strong>: ${h.event}<br><em>Choice:</em> ${h.choice}<br><em>Population change:</em> ${h.popChange.toLocaleString()}, <em>Stability change:</em> ${h.stabChange}<br><em>Result:</em> ${h.result}</p>`).join('');
+  }else{
+    log.classList.add('hidden');
+  }
+}
+updateStatus();
+</script>
+</body>
+</html>
